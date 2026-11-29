@@ -7,6 +7,7 @@ import { Importador, mensaje, resumen, resumenAsignaciones, sinAcentos } from '.
 import AsignacionesCliente from './AsignacionesCliente'
 import PestanaRecorridos from './PestanaRecorridos'
 import ProductoNuevo from './ProductoNuevo'
+import Produccion from './Produccion'
 
 const MAX_FILAS_VISIBLES = 50
 
@@ -203,8 +204,9 @@ function PestanaProductos({ repo, productos, recargar }: { repo: Repo; productos
   )
 }
 
-type Pestana = 'clientes' | 'recorridos' | 'productos'
+export type Pestana = 'produccion' | 'clientes' | 'recorridos' | 'productos'
 const PESTANAS: { id: Pestana; titulo: string }[] = [
+  { id: 'produccion', titulo: 'Producción' },
   { id: 'clientes', titulo: 'Clientes' },
   { id: 'recorridos', titulo: 'Recorridos' },
   { id: 'productos', titulo: 'Productos' },
@@ -214,9 +216,9 @@ const PESTANAS: { id: Pestana; titulo: string }[] = [
  * Administración de maestros. El acceso se controla en App con puedeVer(rol, 'admin'). Con `usuario`
  * que no es de gestión, los recorridos de los clientes se muestran sin poder cambiarlos (como RLS).
  */
-export default function Maestros({ repo, usuario }: { repo: Repo; usuario?: UsuarioActual }) {
+export default function Maestros({ repo, usuario, pestanaInicial = 'clientes' }: { repo: Repo; usuario?: UsuarioActual; pestanaInicial?: Pestana }) {
   const editable = !usuario || esGestion(usuario.rol)
-  const [pestana, setPestana] = useState<Pestana>('clientes')
+  const [pestana, setPestana] = useState<Pestana>(pestanaInicial)
   const [clientes, setClientes] = useState<Cliente[]>([])
   const [recorridos, setRecorridos] = useState<Recorrido[]>([])
   const [asignaciones, setAsignaciones] = useState<Asignacion[]>([])
@@ -256,13 +258,13 @@ export default function Maestros({ repo, usuario }: { repo: Repo; usuario?: Usua
 
   return (
     <div className="flex flex-col gap-4">
-      <div role="tablist" aria-label="Maestros" className="flex gap-2">
+      <div role="tablist" aria-label="Maestros" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {PESTANAS.map((p) => (
           <button
             key={p.id}
             role="tab"
             aria-selected={pestana === p.id}
-            className={`min-h-12 flex-1 rounded border px-2 py-3 text-lg ${pestana === p.id ? 'bg-teal-700 font-semibold text-white' : ''}`}
+            className={`min-h-12 rounded border px-2 py-3 text-lg ${pestana === p.id ? 'bg-teal-700 font-semibold text-white' : ''}`}
             onClick={() => setPestana(p.id)}
           >
             {p.titulo}
@@ -274,6 +276,7 @@ export default function Maestros({ repo, usuario }: { repo: Repo; usuario?: Usua
           {errorCarga}
         </p>
       )}
+      {pestana === 'produccion' && <Produccion repo={repo} />}
       {pestana === 'clientes' && (
         <PestanaClientes repo={repo} clientes={clientes} recorridos={recorridos} asignaciones={asignaciones} editable={editable} recargar={recargar} />
       )}
